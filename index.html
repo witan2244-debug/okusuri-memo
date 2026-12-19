@@ -1,1 +1,563 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="おくすりメモ" />
+  <title>おくすりメモ</title>
+  <style>
+    :root {
+      --bg: #f6f4fc;
+      --surface: #ffffff;
+      --surface-2: #eeeaf9;
+      --ink: #252238;
+      --muted: #6f6a8a;
+      --lavender: #8b7ae8;
+      --lavender-soft: #e6e0fb;
+      --blue: #5d9cec;
+      --blue-soft: #e3f0ff;
+      --border: #e3dff2;
+      --ok: #3d9970;
+      --ok-soft: #e6f6ee;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: linear-gradient(180deg, #f3f0fc 0%, #eef5ff 100%);
+      color: var(--ink);
+      min-height: 100dvh;
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      backdrop-filter: blur(14px);
+      background: rgba(246, 244, 252, 0.85);
+      border-bottom: 1px solid var(--border);
+      padding: calc(14px + env(safe-area-inset-top)) 18px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: 0.02em; }
+    .sub { font-size: 12px; color: var(--muted); }
+    main { max-width: 600px; margin: 0 auto; padding: 14px 16px; display: grid; gap: 14px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: 0 6px 20px rgba(93, 122, 236, 0.06);
+    }
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      color: var(--ink);
+    }
+    .badge {
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--lavender-soft);
+      color: #5342b8;
+      font-weight: 600;
+    }
+    .badge.blue { background: var(--blue-soft); color: #2b6cb0; }
+    .med-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 0;
+      border-top: 1px solid var(--border);
+    }
+    .med-row:first-of-type { border-top: none; padding-top: 0; }
+    .med-name { font-size: 15px; font-weight: 600; }
+    .med-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    button {
+      font: inherit;
+      border: none;
+      cursor: pointer;
+      border-radius: 12px;
+      padding: 9px 13px;
+      font-weight: 600;
+      font-size: 13px;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    .btn-take {
+      background: linear-gradient(135deg, var(--lavender), var(--blue));
+      color: #fff;
+      min-width: 78px;
+    }
+    .btn-taken {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border: 1px solid #b8e3cc;
+    }
+    .prn-box {
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      display: grid;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .prn-box:first-child { margin-top: 0; }
+    .slot-btns { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .slot-btn {
+      background: #fff;
+      color: var(--ink);
+      border: 1px solid var(--border);
+      padding: 9px 6px;
+    }
+    .slot-btn.active {
+      background: linear-gradient(135deg, var(--lavender), var(--blue));
+      color: #fff;
+      border-color: transparent;
+    }
+    .log-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .chip {
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: #fff;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+    .cal-head { font-size: 11px; color: var(--muted); font-weight: 600; padding-bottom: 4px; }
+    .day {
+      aspect-ratio: 1;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      background: var(--surface-2);
+      color: var(--ink);
+      position: relative;
+    }
+    .day.muted { opacity: 0.35; }
+    .day.selected { outline: 2px solid var(--lavender); background: #fff; font-weight: 700; }
+    .day.has-log::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--blue);
+      position: absolute;
+      bottom: 5px;
+    }
+    .form-grid { display: grid; gap: 10px; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      font: inherit;
+      background: #fff;
+      color: var(--ink);
+    }
+    .check-row { display: flex; flex-wrap: wrap; gap: 8px; }
+    .check-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      font-size: 13px;
+    }
+    .check-pill input { width: auto; }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--lavender), var(--blue));
+      color: #fff;
+      padding: 11px 14px;
+    }
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--ink);
+      padding: 7px 10px;
+      font-size: 12px;
+    }
+    nav {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+      z-index: 20;
+    }
+    .nav-btn {
+      background: transparent;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 6px;
+      font-size: 11px;
+    }
+    .nav-btn.active { color: #5342b8; font-weight: 700; }
+    .hidden { display: none; }
+    .io-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    textarea {
+      width: 100%;
+      min-height: 92px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      padding: 10px;
+      font: inherit;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>おくすりメモ</h1>
+      <div class="sub" id="headerDate"></div>
+    </div>
+    <span class="badge" id="todayCount">0回記録</span>
+  </header>
 
+  <main id="view-today"></main>
+  <main id="view-calendar" class="hidden"></main>
+  <main id="view-manage" class="hidden"></main>
+
+  <nav>
+    <button class="nav-btn active" data-tab="today">💊<span>きょう</span></button>
+    <button class="nav-btn" data-tab="calendar">📅<span>カレンダー</span></button>
+    <button class="nav-btn" data-tab="manage">⚙️<span>お薬管理</span></button>
+  </nav>
+
+  <script>
+    const STORAGE_KEY = "okusuri_memo_v1";
+    const TIME_SLOTS = ["朝", "昼", "夜", "寝る前"];
+    const PRN_SLOTS = ["朝", "昼", "夜"];
+
+    const defaultState = {
+      meds: [
+        { id: "m1", name: "常備薬A", note: "1錠", times: ["朝", "夜"], prn: false },
+        { id: "m2", name: "鎮痛薬", note: "つらい時", times: [], prn: true }
+      ],
+      logs: {} // { "YYYY-MM-DD": { regular: { "m1_朝": "08:10" }, prn: [ { medId, slot, time } ] } }
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(defaultState);
+        const parsed = JSON.parse(raw);
+        return {
+          meds: Array.isArray(parsed.meds) ? parsed.meds : structuredClone(defaultState.meds),
+          logs: parsed.logs && typeof parsed.logs === "object" ? parsed.logs : {}
+        };
+      } catch {
+        return structuredClone(defaultState);
+      }
+    }
+
+    let state = loadState();
+    let activeTab = "today";
+    let selectedDate = toDateKey(new Date());
+    let calCursor = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function toDateKey(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function nowTimeStr() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function ensureDayLog(key) {
+      if (!state.logs[key]) state.logs[key] = { regular: {}, prn: [] };
+      if (!state.logs[key].regular) state.logs[key].regular = {};
+      if (!Array.isArray(state.logs[key].prn)) state.logs[key].prn = [];
+      return state.logs[key];
+    }
+
+    function toggleRegular(medId, slot) {
+      const day = ensureDayLog(selectedDate);
+      const k = `${medId}_${slot}`;
+      if (day.regular[k]) delete day.regular[k];
+      else day.regular[k] = nowTimeStr();
+      saveState();
+      render();
+    }
+
+    function togglePrnSlot(medId, slot) {
+      const day = ensureDayLog(selectedDate);
+      const idx = day.prn.findIndex(item => item.medId === medId && item.slot === slot);
+      if (idx >= 0) day.prn.splice(idx, 1);
+      else day.prn.push({ medId, slot, time: nowTimeStr() });
+      saveState();
+      render();
+    }
+
+    function countLogs(key) {
+      const day = state.logs[key];
+      if (!day) return 0;
+      return Object.keys(day.regular || {}).length + (day.prn || []).length;
+    }
+
+    function renderHeader() {
+      const d = new Date();
+      const week = ["日", "月", "火", "水", "木", "金", "土"];
+      document.getElementById("headerDate").textContent =
+        `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}（${week[d.getDay()]}）`;
+      document.getElementById("todayCount").textContent = `${countLogs(toDateKey(d))}回記録`;
+    }
+
+    function renderToday() {
+      const el = document.getElementById("view-today");
+      const day = ensureDayLog(selectedDate);
+      let html = "";
+
+      TIME_SLOTS.forEach(slot => {
+        const meds = state.meds.filter(m => !m.prn && (m.times || []).includes(slot));
+        if (!meds.length) return;
+        html += `<section class="card"><div class="section-title"><span>${slot}</span><span class="badge blue">${meds.length}種</span></div>`;
+        meds.forEach(m => {
+          const k = `${m.id}_${slot}`;
+          const taken = day.regular[k];
+          html += `
+            <div class="med-row">
+              <div>
+                <div class="med-name">${escapeHtml(m.name)}</div>
+                <div class="med-meta">${escapeHtml(m.note || "")}${taken ? ` ・ 記録 ${taken}` : ""}</div>
+              </div>
+              <button class="${taken ? "btn-taken" : "btn-take"}" onclick="toggleRegular('${m.id}','${slot}')">
+                ${taken ? "済 ✓" : "飲んだ"}
+              </button>
+            </div>`;
+        });
+        html += `</section>`;
+      });
+
+      const prnMeds = state.meds.filter(m => m.prn);
+      html += `<section class="card"><div class="section-title"><span>⚡ 痛みがある時</span><span class="badge">朝・昼・夜</span></div>`;
+      if (!prnMeds.length) {
+        html += `<div class="med-meta">お薬管理から「痛みがある時」をオンにするとここに表示されます。</div>`;
+      } else {
+        prnMeds.forEach(m => {
+          const entries = day.prn.filter(p => p.medId === m.id);
+          html += `<div class="prn-box">
+            <div>
+              <div class="med-name">${escapeHtml(m.name)}</div>
+              <div class="med-meta">${escapeHtml(m.note || "頓服")}</div>
+            </div>
+            <div class="slot-btns">`;
+          PRN_SLOTS.forEach(slot => {
+            const hit = entries.find(e => e.slot === slot);
+            html += `<button class="slot-btn ${hit ? "active" : ""}" onclick="togglePrnSlot('${m.id}','${slot}')">
+              ${slot}${hit ? ` ${hit.time}` : ""}
+            </button>`;
+          });
+          html += `</div>`;
+          if (entries.length) {
+            html += `<div class="log-chips">${entries.map(e => `<span class="chip">${e.slot} ${e.time}</span>`).join("")}</div>`;
+          }
+          html += `</div>`;
+        });
+      }
+      html += `</section>`;
+      el.innerHTML = html;
+    }
+
+    function renderCalendar() {
+      const el = document.getElementById("view-calendar");
+      const y = calCursor.getFullYear();
+      const m = calCursor.getMonth();
+      const firstDay = new Date(y, m, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7; // 月曜始まり
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const prevDays = new Date(y, m, 0).getDate();
+
+      let cells = "";
+      ["月", "火", "水", "木", "金", "土", "日"].forEach(w => {
+        cells += `<div class="cal-head">${w}</div>`;
+      });
+
+      for (let i = startOffset - 1; i >= 0; i--) {
+        cells += `<div class="day muted">${prevDays - i}</div>`;
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const key = `${y}-${String(m + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const hasLog = countLogs(key) > 0;
+        const sel = key === selectedDate ? "selected" : "";
+        cells += `<div class="day ${hasLog ? "has-log" : ""} ${sel}" onclick="selectCalendarDate('${key}')">${d}</div>`;
+      }
+
+      const dayLog = state.logs[selectedDate] || { regular: {}, prn: [] };
+      const regItems = Object.entries(dayLog.regular || {}).map(([k, t]) => {
+        const [mid, slot] = k.split("_");
+        const med = state.meds.find(x => x.id === mid);
+        return `<div class="chip">${escapeHtml(med ? med.name : mid)}（${slot} ${t}）</div>`;
+      });
+      const prnItems = (dayLog.prn || []).map(p => {
+        const med = state.meds.find(x => x.id === p.medId);
+        return `<div class="chip">⚡ ${escapeHtml(med ? med.name : p.medId)}（${p.slot} ${p.time}）</div>`;
+      });
+
+      el.innerHTML = `
+        <section class="card">
+          <div class="section-title">
+            <button class="btn-ghost" onclick="moveMonth(-1)">‹ 前月</button>
+            <span>${y}年${m + 1}月</span>
+            <button class="btn-ghost" onclick="moveMonth(1)">次月 ›</button>
+          </div>
+          <div class="cal-grid">${cells}</div>
+        </section>
+        <section class="card">
+          <div class="section-title"><span>${selectedDate} の記録</span></div>
+          <div class="log-chips">
+            ${(regItems.concat(prnItems)).join("") || `<span class="med-meta">記録はありません</span>`}
+          </div>
+        </section>`;
+    }
+
+    function selectCalendarDate(key) {
+      selectedDate = key;
+      renderCalendar();
+    }
+
+    function moveMonth(delta) {
+      calCursor = new Date(calCursor.getFullYear(), calCursor.getMonth() + delta, 1);
+      renderCalendar();
+    }
+
+    function renderManage() {
+      const el = document.getElementById("view-manage");
+      let listHtml = state.meds.map(m => `
+        <div class="med-row">
+          <div>
+            <div class="med-name">${escapeHtml(m.name)}</div>
+            <div class="med-meta">${m.prn ? "⚡ 痛みがある時（朝・昼・夜）" : (m.times || []).join("・") || "未設定"}${m.note ? ` / ${escapeHtml(m.note)}` : ""}</div>
+          </div>
+          <button class="btn-ghost" onclick="deleteMed('${m.id}')">削除</button>
+        </div>`).join("");
+
+      el.innerHTML = `
+        <section class="card">
+          <div class="section-title"><span>お薬を追加</span></div>
+          <form class="form-grid" onsubmit="addMed(event)">
+            <input id="medName" placeholder="お薬の名前（例：ロキソニン）" required />
+            <input id="medNote" placeholder="メモ・用量（例：1錠・食後）" />
+            <label class="check-pill">
+              <input type="checkbox" id="medPrn" onchange="togglePrnChecks()" />
+              ⚡ 痛みがある時（朝・昼・夜で記録）
+            </label>
+            <div class="check-row" id="timeChecks">
+              ${TIME_SLOTS.map(t => `<label class="check-pill"><input type="checkbox" value="${t}" />${t}</label>`).join("")}
+            </div>
+            <button class="btn-primary" type="submit">保存する</button>
+          </form>
+        </section>
+        <section class="card">
+          <div class="section-title"><span>登録済みのお薬</span></div>
+          ${listHtml || `<div class="med-meta">まだ登録がありません。</div>`}
+        </section>
+        <section class="card">
+          <div class="section-title"><span>バックアップ（JSON）</span></div>
+          <div class="io-row">
+            <button class="btn-ghost" onclick="exportJson()">書き出し</button>
+            <button class="btn-ghost" onclick="importJson()">読み込み</button>
+          </div>
+          <textarea id="backupBox" placeholder="ここにJSONが表示されます。貼り付けて読み込みできます。" style="margin-top:8px;"></textarea>
+        </section>`;
+    }
+
+    function togglePrnChecks() {
+      const isPrn = document.getElementById("medPrn").checked;
+      document.getElementById("timeChecks").style.opacity = isPrn ? "0.4" : "1";
+    }
+
+    function addMed(e) {
+      e.preventDefault();
+      const name = document.getElementById("medName").value.trim();
+      if (!name) return;
+      const note = document.getElementById("medNote").value.trim();
+      const prn = document.getElementById("medPrn").checked;
+      const times = prn ? [] : [...document.querySelectorAll("#timeChecks input:checked")].map(i => i.value);
+      state.meds.push({ id: "m_" + Date.now(), name, note, prn, times });
+      saveState();
+      render();
+    }
+
+    function deleteMed(id) {
+      state.meds = state.meds.filter(m => m.id !== id);
+      saveState();
+      render();
+    }
+
+    function exportJson() {
+      document.getElementById("backupBox").value = JSON.stringify(state, null, 2);
+    }
+
+    function importJson() {
+      try {
+        const raw = document.getElementById("backupBox").value;
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.meds) && parsed.logs) {
+          state = parsed;
+          saveState();
+          render();
+          alert("読み込みました");
+        }
+      } catch {
+        alert("JSONの形式を確認してください");
+      }
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    function render() {
+      renderHeader();
+      document.getElementById("view-today").classList.toggle("hidden", activeTab !== "today");
+      document.getElementById("view-calendar").classList.toggle("hidden", activeTab !== "calendar");
+      document.getElementById("view-manage").classList.toggle("hidden", activeTab !== "manage");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === activeTab));
+      if (activeTab === "today") renderToday();
+      if (activeTab === "calendar") renderCalendar();
+      if (activeTab === "manage") renderManage();
+    }
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeTab = btn.dataset.tab;
+        render();
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
